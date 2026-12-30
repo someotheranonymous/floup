@@ -109,6 +109,7 @@ int net_get_team_from_x(NET* net, int n_net, FIXED x){
  
   do {
     c_net++;
+    if (c_net>=n_net) break; // right of the last net
     int xr = net[c_net].pos[X];
     int xl = xr - net_dist;
     found = ((xl<=x) && (x<=xr));

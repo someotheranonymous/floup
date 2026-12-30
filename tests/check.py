@@ -9,7 +9,7 @@ import gzip, os, struct, subprocess, sys, tempfile, zlib
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-KNOWN = {'menus': 121, 'twelve': 0, 'twoteams': 1, 'cipius': 2}
+KNOWN = {'menus': 121, 'twelve': 0, 'twoteams': 1, 'cipius': 2, 'outro': 5, 'sysiphe': 1}
 PICTURE = 320 * 240 * 2
 
 def run(name):

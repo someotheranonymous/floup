@@ -76,7 +76,11 @@ $(BUILD)/libs/.vorbis:
 $(BUILD)/replay: tests/replay.c $(GAME_OBJ) $(PORT_OBJ)
 	$(CC) $(CFLAGS) $(PORT_FLAGS) $^ -lm -o $@
 
-check: $(BUILD)/replay
+$(BUILD)/test_platform: tests/platform.c src/port/platform_sdl.c $(GAME_OBJ) $(PORT_OBJ) $(LIBS_READY)
+	$(CC) $(CFLAGS) $(PORT_FLAGS) $(LIB_CFLAGS) -DFLOUPIX_DATADIR='"$(CURDIR)"' $(filter %.o,$^) $< $(LIB_LDFLAGS) -lm -o $@
+
+check: $(BUILD)/replay $(BUILD)/test_platform
+	$(BUILD)/test_platform
 	python3 tests/check.py $(BUILD)/replay
 
 # ---- sound effects as WAV files ----
@@ -98,7 +102,7 @@ font:
 	python3 tools/extract_font.py "$(SGL_LIB)" src/port/sgl_font.c
 
 clean:
-	rm -rf $(BUILD)/src $(BUILD)/floupix $(BUILD)/replay $(BUILD)/dump_sounds $(BUILD)/sound_data.inc $(BUILD)/sounds
+	rm -rf $(BUILD)/src $(BUILD)/floupix $(BUILD)/replay $(BUILD)/test_platform $(BUILD)/dump_sounds $(BUILD)/sound_data.inc $(BUILD)/sounds
 
 distclean:
 	rm -rf $(BUILD)
