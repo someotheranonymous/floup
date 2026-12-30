@@ -1,0 +1,55 @@
+# Keyboard controls of Floupix Ping-Pong. Read when the game starts.
+#
+# Each "keys" line starts the keys of one more player, up to 12.
+# Then: a Saturn button, and the key for it. Repeat a button to give it
+# several keys. Buttons: left right up down A B C X Y Z L R start
+#
+# Keys have the name of their place on a US keyboard. To find the name of a
+# key, run "floupix --show-input" and press it. Escape and F11 are taken.
+
+keys
+left   A
+right  D
+up     W
+down   S
+A      J
+B      K
+C      L
+X      U
+Y      I
+Z      O
+L      Q
+R      E
+start  Return
+
+keys
+left   Left
+right  Right
+up     Up
+down   Down
+A      Keypad 1
+A      Right Ctrl
+B      Keypad 2
+B      Right Shift
+C      Keypad 3
+X      Keypad 4
+Y      Keypad 5
+Z      Keypad 6
+L      Keypad 7
+R      Keypad 9
+start  Keypad Enter
+
+keys
+left   F
+right  H
+up     T
+down   G
+A      C
+B      V
+C      B
+X      5
+Y      6
+Z      N
+L      R
+R      Y
+start  7

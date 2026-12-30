@@ -15,6 +15,7 @@ PulseAudio or PipeWire). SDL3, libogg and libvorbis are built from the archives
 in `third_party`; `make SYSTEM_LIBS=1` uses the system's instead.
 
     build/floupix [--fullscreen] [--scale N] [--fast-load] [--show-input]
+                  [--controls FILE]
 
 F11 switches to full screen, Escape quits. `--fast-load` skips the pauses of the
 Saturn's CD drive. `--show-input` prints the keys and buttons the game receives.
@@ -39,8 +40,11 @@ seven can use the options menu, as on the Saturn.
 | Start      | Start               | Return  | keypad Enter         | 7       |
 
 In a match: A jumps, B uses a bonus, Z goes back to your side, L pauses. Letters
-in brackets are those of an Xbox pad. Keys are named after their place on a US
-keyboard: W A S D is Z Q S D on a French one, Q is A.
+in brackets are those of an Xbox pad.
+
+The keys are set in `controls.txt`, which explains how to change them and add
+players; `--controls` reads another file. Keys are named after their place on a
+US keyboard: W A S D is Z Q S D on a French one, Q is A.
 
 ## Compared with the Saturn
 
@@ -61,6 +65,7 @@ The length of the CD pauses varies on a real drive; typical values are used.
 
 ## Files
 
+- `controls.txt`: the keyboard controls
 - `src/game`: the original sources, with small `FLOUPIX_NATIVE` changes
 - `src/port`: replacement for SGL, and the SDL3 side
 - `data`: background pictures

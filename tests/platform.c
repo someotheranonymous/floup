@@ -71,14 +71,24 @@ int main(void)
   read_now(pads);
   CHECK(pads[0] == PER_DGT_TB);
 
-  /* no key belongs to two players, and each layout has all 13 buttons */
-  static int users[SDL_SCANCODE_COUNT];
-  for (int l = 0; l < LAYOUTS; l++) {
+  /* controls: the file that comes with the game, then one with mistakes */
+  CHECK(read_controls(find_file(".", "controls.txt")) == 0 && layouts == 3);
+  for (int l = 0; l < layouts; l++) {
     uint16_t all = 0;
-    for (int i = 0; i < KEYS; i++)
-      if (layouts[l][i].button) { all |= layouts[l][i].button; CHECK(++users[layouts[l][i].key] == 1); }
+    for (int i = 0; i < SDL_SCANCODE_COUNT; i++) if (key_map[i].layout == l) all |= key_map[i].button;
     CHECK(all == 0xfff8);
   }
+  const char *bad = "build/bad_controls.txt";
+  FILE *f = fopen(bad, "w");
+  CHECK(f != NULL);
+  if (!f) return 1;
+  fputs("A J\n# note\nKEYS\r\n  a\tLeft Ctrl \r\nb ,\nB J\nc J\nfoo K\nC nokey\nC\nstart Escape\n", f);
+  fclose(f);
+  CHECK(read_controls(bad) == 6);
+  CHECK(layouts == 1 && key_map[SDL_SCANCODE_LCTRL].button == PER_DGT_TA);
+  CHECK(key_map[SDL_SCANCODE_COMMA].button == PER_DGT_TB && key_map[SDL_SCANCODE_J].button == PER_DGT_TB);
+  CHECK(read_controls("build/none.txt") == -1 && layouts == 0);
+  remove(bad);
 
   /* effects: 7 channels, last one of a field wins, taken for 0.733 s */
   SDL_AudioSpec spec = { SDL_AUDIO_S16, 1, RATE };

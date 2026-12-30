@@ -193,52 +193,75 @@ void plat_music(int track)
 
 /* ---- pads ---- */
 
-/* Pads and keyboard layouts are "sources". A source gets the first free slot
+/* Pads and sets of keys are "sources". A source gets the first free slot
  * the first time one of its buttons is pressed, and keeps it. */
-#define LAYOUTS 3
 typedef struct {
   bool used, connected;
-  int layout;            /* keyboard layout, or -1 */
+  int layout;            /* set of keys, or -1 */
   SDL_JoystickID id;
   SDL_GUID guid;
   uint16_t buttons;
 } SLOT;
 static SLOT slot[PAD_SLOTS];
 
-typedef struct { SDL_Scancode key; uint16_t button; } KEY;
-/* Buttons are two rows of three, X Y Z above A B C, as on the Saturn pad. The
- * third layout has to make do with the keys left in the middle. */
-#define KEYS 15
-static const KEY layouts[LAYOUTS][KEYS] = {
-  {
-    { SDL_SCANCODE_A, PER_DGT_KL }, { SDL_SCANCODE_D, PER_DGT_KR },
-    { SDL_SCANCODE_W, PER_DGT_KU }, { SDL_SCANCODE_S, PER_DGT_KD },
-    { SDL_SCANCODE_J, PER_DGT_TA }, { SDL_SCANCODE_K, PER_DGT_TB },
-    { SDL_SCANCODE_L, PER_DGT_TC }, { SDL_SCANCODE_U, PER_DGT_TX },
-    { SDL_SCANCODE_I, PER_DGT_TY }, { SDL_SCANCODE_O, PER_DGT_TZ },
-    { SDL_SCANCODE_Q, PER_DGT_TL }, { SDL_SCANCODE_E, PER_DGT_TR },
-    { SDL_SCANCODE_RETURN, PER_DGT_ST },
-  },
-  {
-    { SDL_SCANCODE_LEFT, PER_DGT_KL }, { SDL_SCANCODE_RIGHT, PER_DGT_KR },
-    { SDL_SCANCODE_UP, PER_DGT_KU }, { SDL_SCANCODE_DOWN, PER_DGT_KD },
-    { SDL_SCANCODE_KP_1, PER_DGT_TA }, { SDL_SCANCODE_KP_2, PER_DGT_TB },
-    { SDL_SCANCODE_KP_3, PER_DGT_TC }, { SDL_SCANCODE_KP_4, PER_DGT_TX },
-    { SDL_SCANCODE_KP_5, PER_DGT_TY }, { SDL_SCANCODE_KP_6, PER_DGT_TZ },
-    { SDL_SCANCODE_KP_7, PER_DGT_TL }, { SDL_SCANCODE_KP_9, PER_DGT_TR },
-    { SDL_SCANCODE_KP_ENTER, PER_DGT_ST }, { SDL_SCANCODE_RCTRL, PER_DGT_TA },
-    { SDL_SCANCODE_RSHIFT, PER_DGT_TB },
-  },
-  {
-    { SDL_SCANCODE_F, PER_DGT_KL }, { SDL_SCANCODE_H, PER_DGT_KR },
-    { SDL_SCANCODE_T, PER_DGT_KU }, { SDL_SCANCODE_G, PER_DGT_KD },
-    { SDL_SCANCODE_C, PER_DGT_TA }, { SDL_SCANCODE_V, PER_DGT_TB },
-    { SDL_SCANCODE_B, PER_DGT_TC }, { SDL_SCANCODE_5, PER_DGT_TX },
-    { SDL_SCANCODE_6, PER_DGT_TY }, { SDL_SCANCODE_N, PER_DGT_TZ },
-    { SDL_SCANCODE_R, PER_DGT_TL }, { SDL_SCANCODE_Y, PER_DGT_TR },
-    { SDL_SCANCODE_7, PER_DGT_ST },
-  },
-};
+/* which button each key gives, and to which set of keys it belongs */
+static struct { uint8_t layout; uint16_t button; } key_map[SDL_SCANCODE_COUNT];
+static int layouts;
+
+/* Reads the keyboard controls; see controls.txt for the format. Wrong lines
+ * are reported and skipped. Returns the number of them, or -1 without file. */
+static int read_controls(const char *path)
+{
+  static const struct { const char *name; uint16_t button; } buttons[] = {
+    { "left", PER_DGT_KL }, { "right", PER_DGT_KR }, { "up", PER_DGT_KU }, { "down", PER_DGT_KD },
+    { "A", PER_DGT_TA }, { "B", PER_DGT_TB }, { "C", PER_DGT_TC }, { "X", PER_DGT_TX },
+    { "Y", PER_DGT_TY }, { "Z", PER_DGT_TZ }, { "L", PER_DGT_TL }, { "R", PER_DGT_TR },
+    { "start", PER_DGT_ST } };
+  static const char blank[] = " \t\r\n";
+  char line[256];
+  int errors = 0;
+  FILE *f = fopen(path, "r");
+
+  memset(key_map, 0, sizeof key_map);
+  layouts = 0;
+  if (!f) {
+    fprintf(stderr, "floupix: cannot read %s, the keyboard will not work\n", path);
+    return -1;
+  }
+  for (int n = 1; fgets(line, sizeof line, f); n++) {
+    char *word = line + strspn(line, blank), *end = word + strlen(word);
+    const char *error = NULL;
+    uint16_t button = 0;
+    while (end > word && strchr(blank, end[-1])) *--end = 0;
+    if (!*word || *word == '#') continue;
+    char *key = word + strcspn(word, blank);
+    if (*key) *key++ = 0;
+    key += strspn(key, blank);
+
+    if (!SDL_strcasecmp(word, "keys")) {
+      if (layouts < PAD_SLOTS) { layouts++; continue; }
+      error = "too many players";
+    }
+    for (size_t i = 0; i < SDL_arraysize(buttons); i++)
+      if (!SDL_strcasecmp(word, buttons[i].name)) button = buttons[i].button;
+    SDL_Scancode code = SDL_GetScancodeFromName(key);
+    if (error) { }
+    else if (!button) error = "unknown button";
+    else if (!layouts) error = "\"keys\" must come first";
+    else if (code == SDL_SCANCODE_UNKNOWN) error = "unknown key";
+    else if (code == SDL_SCANCODE_ESCAPE || code == SDL_SCANCODE_F11) error = "reserved key";
+    else if (key_map[code].button) error = "key already used";
+    if (error) {
+      fprintf(stderr, "floupix: %s, line %d: %s: %s %s\n", path, n, error, word, key);
+      errors++;
+      continue;
+    }
+    key_map[code].layout = (uint8_t)(layouts - 1);
+    key_map[code].button = button;
+  }
+  fclose(f);
+  return errors;
+}
 
 /* A B C from left to right with Z above, as on the Saturn pad: these are the
  * buttons used during a match. X and Y are only for the menus. */
@@ -255,7 +278,8 @@ static uint16_t read_layout(int l)
 {
   const bool *keys = SDL_GetKeyboardState(NULL);
   uint16_t b = 0;
-  for (int i = 0; i < KEYS; i++) if (layouts[l][i].button && keys[layouts[l][i].key]) b |= layouts[l][i].button;
+  for (int i = 0; i < SDL_SCANCODE_COUNT; i++)
+    if (keys[i] && key_map[i].layout == l) b |= key_map[i].button;
   return b;
 }
 
@@ -300,7 +324,7 @@ static void read_pads(uint16_t pads[PAD_SLOTS])
   int n = 0;
   SDL_JoystickID *ids = SDL_GetGamepads(&n);
   for (int i = 0; i < PAD_SLOTS; i++) slot[i].buttons = 0;
-  for (int l = 0; l < LAYOUTS; l++) {
+  for (int l = 0; l < layouts; l++) {
     uint16_t b = read_layout(l);
     SLOT *s = slot_of(l, 0, b);
     if (s) s->buttons = b;
@@ -400,6 +424,7 @@ static int fail(const char *what)
 
 int main(int argc, char **argv)
 {
+  const char *controls = NULL;
   int scale = 3;
   SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE;
 
@@ -407,11 +432,14 @@ int main(int argc, char **argv)
     if (!strcmp(argv[i], "--fullscreen")) flags |= SDL_WINDOW_FULLSCREEN;
     else if (!strcmp(argv[i], "--fast-load")) sys_fast_load = 1;
     else if (!strcmp(argv[i], "--show-input")) show_input = true;
+    else if (!strcmp(argv[i], "--controls") && i + 1 < argc) controls = argv[++i];
     else if (!strcmp(argv[i], "--scale") && i + 1 < argc) scale = SDL_clamp(atoi(argv[++i]), 1, 20);
     else {
       printf("usage: floupix [--fullscreen] [--scale N] [--fast-load] [--show-input]\n"
+             "               [--controls FILE]\n"
              "  --fast-load  skip the pauses of the Saturn's CD drive\n"
              "  --show-input print the keys and buttons received\n"
+             "  --controls   read the keyboard controls from FILE, not controls.txt\n"
              "F11 switches to full screen, Escape quits. See README for the controls.\n");
       return strcmp(argv[i], "--help") != 0;
     }
@@ -422,6 +450,7 @@ int main(int argc, char **argv)
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) return fail("cannot start SDL");
   if (!SDL_CreateWindowAndRenderer("Floupix Ping-Pong", SCREEN_W * scale, SCREEN_H * scale, flags, &window, &renderer))
     return fail("cannot open a window");
+  read_controls(controls ? controls : find_file(".", "controls.txt"));
   set_vsync();
   SDL_SetRenderLogicalPresentation(renderer, SCREEN_W, SCREEN_H, SDL_LOGICAL_PRESENTATION_INTEGER_SCALE);
   texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, SCREEN_W, SCREEN_H);
