@@ -22,6 +22,7 @@ static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_Texture *texture;
 static unsigned field_count;
+static bool show_input;
 
 /* ---- data files ---- */
 
@@ -205,14 +206,21 @@ typedef struct {
 static SLOT slot[PAD_SLOTS];
 
 typedef struct { SDL_Scancode key; uint16_t button; } KEY;
-static const KEY layouts[LAYOUTS][13] = {
+/* The first layout has letters too: shift and control do not always get
+ * through virtual machines and remote displays. */
+#define KEYS 21
+static const KEY layouts[LAYOUTS][KEYS] = {
   { { SDL_SCANCODE_LEFT, PER_DGT_KL }, { SDL_SCANCODE_RIGHT, PER_DGT_KR },
     { SDL_SCANCODE_UP, PER_DGT_KU }, { SDL_SCANCODE_DOWN, PER_DGT_KD },
     { SDL_SCANCODE_RCTRL, PER_DGT_TA }, { SDL_SCANCODE_RSHIFT, PER_DGT_TB },
     { SDL_SCANCODE_PAGEDOWN, PER_DGT_TC }, { SDL_SCANCODE_INSERT, PER_DGT_TX },
     { SDL_SCANCODE_HOME, PER_DGT_TY }, { SDL_SCANCODE_PAGEUP, PER_DGT_TZ },
     { SDL_SCANCODE_DELETE, PER_DGT_TL }, { SDL_SCANCODE_END, PER_DGT_TR },
-    { SDL_SCANCODE_RETURN, PER_DGT_ST } },
+    { SDL_SCANCODE_RETURN, PER_DGT_ST },
+    { SDL_SCANCODE_Z, PER_DGT_TA }, { SDL_SCANCODE_X, PER_DGT_TB },
+    { SDL_SCANCODE_C, PER_DGT_TC }, { SDL_SCANCODE_R, PER_DGT_TX },
+    { SDL_SCANCODE_T, PER_DGT_TY }, { SDL_SCANCODE_Y, PER_DGT_TZ },
+    { SDL_SCANCODE_V, PER_DGT_TL }, { SDL_SCANCODE_B, PER_DGT_TR } },
   { { SDL_SCANCODE_A, PER_DGT_KL }, { SDL_SCANCODE_D, PER_DGT_KR },
     { SDL_SCANCODE_W, PER_DGT_KU }, { SDL_SCANCODE_S, PER_DGT_KD },
     { SDL_SCANCODE_SPACE, PER_DGT_TA }, { SDL_SCANCODE_F, PER_DGT_TB },
@@ -249,7 +257,7 @@ static uint16_t read_layout(int l)
 {
   const bool *keys = SDL_GetKeyboardState(NULL);
   uint16_t b = 0;
-  for (int i = 0; i < 13; i++) if (keys[layouts[l][i].key]) b |= layouts[l][i].button;
+  for (int i = 0; i < KEYS; i++) if (layouts[l][i].button && keys[layouts[l][i].key]) b |= layouts[l][i].button;
   return b;
 }
 
@@ -307,7 +315,18 @@ static void read_pads(uint16_t pads[PAD_SLOTS])
     if (s) s->buttons = b;
   }
   SDL_free(ids);
-  for (int i = 0; i < PAD_SLOTS; i++) pads[i] = slot[i].buttons;
+  for (int i = 0; i < PAD_SLOTS; i++) {
+    static uint16_t before[PAD_SLOTS];
+    pads[i] = slot[i].buttons;
+    if (show_input && pads[i] != before[i]) {
+      static const char names[] = "LZYXRBCAS^v<>"; /* from bit 3 up, S is Start */
+      printf("player %d:", i + 1);
+      for (int b = 0; b < 13; b++) if (pads[i] & (8 << b)) printf(" %c", names[b]);
+      printf("\n");
+      fflush(stdout);
+    }
+    before[i] = pads[i];
+  }
 }
 
 /* ---- screen ---- */
@@ -335,6 +354,7 @@ static void handle_events(void)
   while (SDL_PollEvent(&e)) {
     if (e.type == SDL_EVENT_QUIT) quit();
     if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
+      if (show_input) printf("key %s\n", SDL_GetScancodeName(e.key.scancode));
       if (e.key.scancode == SDL_SCANCODE_ESCAPE) quit();
       if (e.key.scancode == SDL_SCANCODE_F11)
         SDL_SetWindowFullscreen(window, !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN));
@@ -388,10 +408,12 @@ int main(int argc, char **argv)
   for (int i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--fullscreen")) flags |= SDL_WINDOW_FULLSCREEN;
     else if (!strcmp(argv[i], "--fast-load")) sys_fast_load = 1;
+    else if (!strcmp(argv[i], "--show-input")) show_input = true;
     else if (!strcmp(argv[i], "--scale") && i + 1 < argc) scale = SDL_clamp(atoi(argv[++i]), 1, 20);
     else {
-      printf("usage: floupix [--fullscreen] [--scale N] [--fast-load]\n"
+      printf("usage: floupix [--fullscreen] [--scale N] [--fast-load] [--show-input]\n"
              "  --fast-load  skip the pauses of the Saturn's CD drive\n"
+             "  --show-input print the keys and buttons received\n"
              "F11 switches to full screen, Escape quits. See README for the controls.\n");
       return strcmp(argv[i], "--help") != 0;
     }

@@ -71,6 +71,15 @@ int main(void)
   read_now(pads);
   CHECK(pads[0] == PER_DGT_TB);
 
+  /* no key belongs to two players, and each layout has all 13 buttons */
+  static int users[SDL_SCANCODE_COUNT];
+  for (int l = 0; l < LAYOUTS; l++) {
+    uint16_t all = 0;
+    for (int i = 0; i < KEYS; i++)
+      if (layouts[l][i].button) { all |= layouts[l][i].button; CHECK(++users[layouts[l][i].key] == 1); }
+    CHECK(all == 0xfff8);
+  }
+
   /* effects: 7 channels, last one of a field wins, taken for 0.733 s */
   SDL_AudioSpec spec = { SDL_AUDIO_S16, 1, RATE };
   audio = SDL_CreateAudioStream(&spec, &spec);

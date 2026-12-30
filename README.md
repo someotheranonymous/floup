@@ -14,10 +14,10 @@ development packages of your display and sound systems (X11 or Wayland, ALSA,
 PulseAudio or PipeWire). SDL3, libogg and libvorbis are built from the archives
 in `third_party`; `make SYSTEM_LIBS=1` uses the system's instead.
 
-    build/floupix [--fullscreen] [--scale N] [--fast-load]
+    build/floupix [--fullscreen] [--scale N] [--fast-load] [--show-input]
 
 F11 switches to full screen, Escape quits. `--fast-load` skips the pauses of the
-Saturn's CD drive.
+Saturn's CD drive. `--show-input` prints the keys and buttons the game receives.
 
 ## Players
 
@@ -28,18 +28,18 @@ seven can use the options menu, as on the Saturn.
 | Saturn     | Pad                 | Keys 1     | Keys 2 | Keys 3 | Keypad |
 |------------|---------------------|------------|--------|--------|--------|
 | directions | cross or left stick | arrows     | W A S D | I J K L | 8 4 5 6 |
-| A          | A (bottom)          | right Ctrl | Space  | N      | 0      |
-| B          | B (right)           | right Shift | F     | M      | .      |
-| C          | right shoulder      | Page Down  | G      | ,      | 3      |
-| X          | X (left)            | Insert     | 1      | 8      | /      |
-| Y          | Y (top)             | Home       | 2      | 9      | *      |
-| Z          | left shoulder       | Page Up    | 3      | 0      | -      |
-| L          | left trigger        | Delete     | Q      | U      | 7      |
-| R          | right trigger       | End        | E      | O      | 9      |
+| A          | A (bottom)          | right Ctrl or Z | Space  | N      | 0      |
+| B          | B (right)           | right Shift or X | F     | M      | .      |
+| C          | right shoulder      | Page Down or C | G      | ,      | 3      |
+| X          | X (left)            | Insert or R | 1      | 8      | /      |
+| Y          | Y (top)             | Home or T | 2      | 9      | *      |
+| Z          | left shoulder       | Page Up or Y | 3      | 0      | -      |
+| L          | left trigger        | Delete or V | Q      | U      | 7      |
+| R          | right trigger       | End or B | E      | O      | 9      |
 | Start      | Start               | Return     | Tab    | P      | Enter  |
 
 Keys are named after their place on a US keyboard: W A S D is Z Q S D on a
-French one.
+French one, and Z X C is W X C.
 
 ## Compared with the Saturn
 
