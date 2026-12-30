@@ -319,6 +319,16 @@ static void quit(void)
   exit(0);
 }
 
+/* Whole pictures only, no tearing. The game keeps its own 49.92 Hz pace; a
+ * display slower than that would hold it back, so vsync stays off there. */
+static void set_vsync(void)
+{
+  const SDL_DisplayMode *m = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+  bool slow = m && m->refresh_rate > 0 && m->refresh_rate < 49.9f;
+  if (!SDL_SetRenderVSync(renderer, slow ? 0 : 1))
+    fprintf(stderr, "floupix: no vertical sync: %s\n", SDL_GetError());
+}
+
 static void handle_events(void)
 {
   SDL_Event e;
@@ -329,6 +339,7 @@ static void handle_events(void)
       if (e.key.scancode == SDL_SCANCODE_F11)
         SDL_SetWindowFullscreen(window, !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN));
     }
+    if (e.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED) set_vsync();
     if (e.type == SDL_EVENT_GAMEPAD_REMOVED) {
       for (int i = 0; i < PAD_SLOTS; i++)
         if (slot[i].layout < 0 && slot[i].id == e.gdevice.which) slot[i].connected = false;
@@ -391,6 +402,7 @@ int main(int argc, char **argv)
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) return fail("cannot start SDL");
   if (!SDL_CreateWindowAndRenderer("Floupix Ping-Pong", SCREEN_W * scale, SCREEN_H * scale, flags, &window, &renderer))
     return fail("cannot open a window");
+  set_vsync();
   SDL_SetRenderLogicalPresentation(renderer, SCREEN_W, SCREEN_H, SDL_LOGICAL_PRESENTATION_INTEGER_SCALE);
   texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, SCREEN_W, SCREEN_H);
   if (!texture) return fail("cannot create the screen");
