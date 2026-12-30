@@ -12,11 +12,12 @@
 
 #define FRAC 19 /* error terms are 13 bits wide, kept in the high bits */
 
-/* The VDP1 has a limited time to draw everything: 294 of the 313 lines of a
- * 50 Hz field, 1820 cycles each. What is not drawn by then never shows. Only
- * the last frames of the exploding title are heavy enough for that. */
+/* The VDP1 has a limited time to draw everything, a bit less than a 50 Hz
+ * field (569660 cycles). What is not drawn by then never shows. Only the last
+ * frames of the exploding title are heavy enough for that. The value was found
+ * by comparison with the Saturn version. */
 #ifndef FIELD_CYCLES
-#define FIELD_CYCLES (294 * 1820)
+#define FIELD_CYCLES 534750
 #endif
 static int32_t cycles;
 static uint32_t cycles_frac;
@@ -164,6 +165,7 @@ static int32_t draw_line(uint16_t fb[SCREEN_H][SCREEN_W], const uint16_t *tex, V
 void vdp1_draw(uint16_t fb[SCREEN_H][SCREEN_W], const uint16_t *tex, int w, int h,
                int flip, const VDP1_POINT p[4])
 {
+  if (cycles <= 0) return;
   int32_t dmax = max32(max32(abs(sx13(p[3].x - p[0].x)), abs(sx13(p[3].y - p[0].y))),
                        max32(abs(sx13(p[2].x - p[1].x)), abs(sx13(p[2].y - p[1].y)))) & 0xfff;
   int32_t ta = flip & 1 ? w - 1 : 0, tb = flip & 1 ? 0 : w - 1;
@@ -174,7 +176,11 @@ void vdp1_draw(uint16_t fb[SCREEN_H][SCREEN_W], const uint16_t *tex, int w, int 
   texstep_init(&v, dmax + 1, flip & 2 ? h - 1 : 0, flip & 2 ? 0 : h - 1, w);
 
   cycles -= 16;
-  for (int32_t i = dmax; i >= 0 && cycles > 0; i--) {
+  for (int32_t i = dmax, check = cycles - 1000; i >= 0; i--) {
+    if (cycles <= check) { /* time is only checked now and then */
+      if (cycles <= 0) return;
+      check = cycles - 1000;
+    }
     const uint16_t *line = tex + texstep_next(&v);
     cycles -= 12;
     spend_drawing(draw_line(fb, line, (VDP1_POINT){ left.x, left.y },

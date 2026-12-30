@@ -7,13 +7,21 @@
 #include "platform.h"
 #include "sgl_port.h"
 
+static int playing;
 static struct cd_file { FILE *f; long size; int polls; } file;
 
 Sint32 slCdInit(Sint32 nfile, void *work)
 {
   (void)nfile; (void)work;
-  plat_music(0); /* the drive stops playing to read files */
-  sys_stall(WAIT_CD_INIT);
+  if (playing) { /* the music goes on for a moment, then the drive stops */
+    int n = sys_wait_length(WAIT_CD_STOP), before = n < 20 ? n : 20;
+    sys_stall_fields(before);
+    plat_music(0);
+    playing = 0;
+    sys_stall_fields(n - before);
+  } else {
+    sys_stall(WAIT_CD_INIT);
+  }
   return 1;
 }
 
@@ -55,5 +63,6 @@ Sint32 slCdGetStatus(CDHN f, Sint32 *len)
 Sint32 CDC_CdPlay(CdcPly *ply)
 {
   plat_music(CDC_PLY_STNO(ply));
+  playing = 1;
   return 0;
 }

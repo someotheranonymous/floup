@@ -6,6 +6,7 @@
 #include "sgl_math.h"
 #include "sgl_port.h"
 
+#define LATE 1000
 #define PERIPHERALS 30 /* 15 per port: a multitap and its spare slots */
 
 static PerDigital peripheral[PERIPHERALS];
@@ -15,7 +16,7 @@ PerDigital *Smpc_Peripheral = peripheral;
 static const Uint8 slot_to_peripheral[PAD_SLOTS] = { 0, 1, 2, 3, 4, 5, 15, 16, 17, 18, 19, 20 };
 
 /* measured on the Saturn version, in fields (see WAIT_ constants) */
-static const int wait_fields[WAIT_KINDS] = { 14, 22, 10, 1, 3 };
+static const int wait_fields[WAIT_KINDS] = { 14, 22, 10, 1, 3, 30 };
 int sys_fast_load;
 static int late; /* the next slSynch returns at once */
 const char *sys_wait_script; /* for tests: durations to use instead, in order */
@@ -47,12 +48,18 @@ void sys_field(void)
   }
 }
 
+void sys_stall_fields(int n)
+{
+  late = n >= LATE; /* only in test scripts: it depends on the CD drive */
+  for (n %= LATE; n > 0; n--) sys_field();
+}
+
 void sys_stall(int kind)
 {
   int n = sys_wait_length(kind);
+  sys_stall_fields(n);
   /* the field was over when the backup library returned: no wait after it */
-  late = kind == WAIT_SAVE && n > 0;
-  for (; n > 0; n--) sys_field();
+  if (kind == WAIT_SAVE && n > 0) late = 1;
 }
 
 void slInitSystem(Uint16 mode, TEXTURE *tex, Sint8 rate)
