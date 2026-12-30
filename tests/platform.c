@@ -45,10 +45,10 @@ int main(void)
   }
   read_now(pads);
   for (int i = 0; i < PAD_SLOTS; i++) CHECK(pads[i] == 0);
-  SDL_SetJoystickVirtualButton(j[5], SDL_GAMEPAD_BUTTON_SOUTH, true);
+  SDL_SetJoystickVirtualButton(j[5], SDL_GAMEPAD_BUTTON_WEST, true);
   read_now(pads);
   CHECK(pads[0] == PER_DGT_TA);
-  SDL_SetJoystickVirtualButton(j[5], SDL_GAMEPAD_BUTTON_SOUTH, false);
+  SDL_SetJoystickVirtualButton(j[5], SDL_GAMEPAD_BUTTON_WEST, false);
   for (int i = 0; i < 13; i++) {
     SDL_SetJoystickVirtualButton(j[i], SDL_GAMEPAD_BUTTON_START, true);
     read_now(pads);
@@ -67,7 +67,7 @@ int main(void)
     SDL_SetJoystickVirtualAxis(j[5], a, -32768);
   read_now(pads);
   CHECK(pads[0] == 0);
-  SDL_SetJoystickVirtualButton(j[5], SDL_GAMEPAD_BUTTON_EAST, true);
+  SDL_SetJoystickVirtualButton(j[5], SDL_GAMEPAD_BUTTON_SOUTH, true);
   read_now(pads);
   CHECK(pads[0] == PER_DGT_TB);
 
