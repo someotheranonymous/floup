@@ -9,5 +9,6 @@ int32_t slSquartFX(int32_t v);
 int32_t slSin(int16_t angle);
 int32_t slCos(int16_t angle);
 int32_t slRandom(void);
+int32_t sgl_sin_table(int i);
 void sgl_random_seed(uint32_t seed);
 #endif

@@ -24,7 +24,9 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include "SEGA_SND.H"       // for SND_xxx functions
 #include "SDDRVS.DAT"       // the sound driver
 
+#ifndef SoundSeqBuf
 #define     SoundSeqBuf		0x25a0b000
+#endif
 extern char sound_map[];
 extern char sound_dat[];
 extern Uint32 mapsize;

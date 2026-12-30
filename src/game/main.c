@@ -1748,6 +1748,7 @@ void sub_load_background_and_music(GAME_OPTIONS* go){
 }
 
 void vbt_init(){
+#ifndef FLOUPIX_NATIVE
   Uint8	*dst;
   Uint16  loop;
 
@@ -1760,6 +1761,7 @@ void vbt_init(){
   for (dst = (Uint8 *)SystemWork, loop = 0; loop < SystemSize; loop++){
     *dst = 0;
   }
+#endif
   iZoom=1;
   file_id=1;
   dir_id=1;
@@ -1767,9 +1769,11 @@ void vbt_init(){
   InitCD();
 
 }
+#ifndef FLOUPIX_NATIVE
 void main(){
   ss_main();
 }
+#endif
 void ss_main() {
  
   GAME game;

@@ -1,0 +1,1 @@
+static char sddrvstsk[1]; /* the native build has no use for the sound driver */

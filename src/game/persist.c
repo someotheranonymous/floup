@@ -62,7 +62,7 @@ int persist_set(GAME_OPTIONS* gop){
 
 // read the saves from backup and pour into game (options)
 int persist_get(GAME_OPTIONS* gop){
-  Uint8 image[SAV_LENGHT];
+  Uint8 image[SAV_LENGHT] = {0}; // never filled in when BUP_Stat succeeds
   int  resu=-1;
   resu = backup_file_read(0, FLOUPIX_SAVE_NAME,image, SAV_LENGHT);
   if (!resu){

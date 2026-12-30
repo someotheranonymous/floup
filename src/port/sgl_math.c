@@ -61,6 +61,12 @@ static void init_quarter_wave(void) {
   quarter_wave[8192] = 65535;
 }
 
+/* raw table entry, 0 to 8191 for the first quarter turn */
+int32_t sgl_sin_table(int i) {
+  if (!quarter_wave[8192]) init_quarter_wave();
+  return quarter_wave[i];
+}
+
 static int32_t lookup(const OCTANT *octants, int16_t angle) {
   uint32_t a = (uint16_t)angle;
   const OCTANT *o = &octants[a >> 13];
@@ -78,6 +84,7 @@ int32_t slCos(int16_t angle) { return lookup(cos_octant, angle); }
 static uint32_t random_state;
 
 void sgl_random_seed(uint32_t seed) { random_state = seed; }
+uint32_t sgl_random_state(void) { return random_state; }
 
 /* 0.0 to 1.0 inclusive: the upper half of the state, rounded. */
 int32_t slRandom(void) {

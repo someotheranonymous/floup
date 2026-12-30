@@ -53,6 +53,13 @@ void fl_picture_display(FL_PICTURE* p){
 void fl_picture_load_and_forget(unsigned short prefix){
     FL_PICTURE pic;
     fl_picture_load(&pic,prefix);
+#ifdef FLOUPIX_NATIVE
+    // on the Saturn, this buffer is not aligned and shows two pixels off
+    video_picture_offset = 2;
+#endif
     fl_picture_display(&pic);
+#ifdef FLOUPIX_NATIVE
+    video_picture_offset = 0;
+#endif
 
 }
